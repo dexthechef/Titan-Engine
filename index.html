@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>NEURXL 40.3 - TITAN MASTERING [CONSERVATIVE AI]</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Share+Tech+Mono&display=swap');
+
+        body {
+            margin: 0; padding: 0; overflow: hidden;
+            background-color: #020202;
+            font-family: 'Rajdhani', sans-serif;
+            user-select: none; -webkit-user-select: none;
+            touch-action: none; color: #ccc;
+        }
+
+        #bg-canvas { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; }
+
+        #main-interface {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10;
+            display: flex; flex-direction: column; justify-content: space-between;
+            background: radial-gradient(circle at center, transparent 40%, #000 120%);
+            pointer-events: none; opacity: 0; transition: opacity 0.5s ease-in;
+        }
+
+        #main-interface > * { pointer-events: auto; }
+
+        #synth-deck {
+            flex: 0 0 auto; background: transparent; padding: 15px;
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            pointer-events: none; width: 100%; box-sizing: border-box;
+        }
+
+        /* --- SPECTRAL CORE PANEL --- */
+        #spectral-core-panel {
+            pointer-events: auto; width: 90%; max-width: 700px; height: 200px;
+            padding: 0; border-radius: 12px;
+            background: rgba(10, 15, 20, 0.6); 
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(0, 255, 128, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 255, 128, 0.05);
+            position: relative; overflow: hidden; transition: border-color 0.3s;
+        }
+        #spectral-core-panel:hover { border-color: rgba(0, 255, 128, 0.5); }
+        #wave-canvas { width: 100%; height: 100%; display: block; z-index: 1; }
+
+        /* MASTERING BRAIN DISPLAY */
+        #harmonic-brain {
+            position: absolute; top: 10px; left: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px; color: #0f8;
+            background: rgba(0,0,0,0.7);
+            padding: 6px 10px; border-radius: 4px;
+            border: 1px solid rgba(0, 255, 128, 0.3);
+            z-index: 20; pointer-events: none;
+            text-shadow: 0 0 5px rgba(0,255,128,0.5);
+            display: flex; gap: 15px;
+        }
+        .brain-stat { opacity: 0.8; color: #888; margin-right: 4px; }
+        .brain-val { color: #fff; font-weight: bold; }
+
+        /* NEURAL LINK BUTTON - DISABLED */
+        #neural-btn {
+            position: absolute; top: 10px; right: 10px;
+            background: rgba(128, 128, 128, 0.3); border: 1px solid #666;
+            color: #666; padding: 6px 12px; border-radius: 4px;
+            font-family: 'Rajdhani', sans-serif; font-size: 11px; cursor: not-allowed;
+            z-index: 30; opacity: 0.5; pointer-events: none;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        /* UPLOAD UI */
+        #upload-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; pointer-events: none; transition: opacity 0.3s;
+            background: rgba(0,0,0,0.4);
+        }
+        #upload-trigger-btn {
+            pointer-events: auto;
+            background: rgba(0, 255, 128, 0.1);
+            border: 1px solid rgba(0, 255, 128, 0.5);
+            color: #0f8; padding: 15px 30px; border-radius: 8px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            cursor: pointer; backdrop-filter: blur(5px); transition: all 0.2s;
+            box-shadow: 0 0 15px rgba(0,255,128,0.1);
+        }
+        #upload-trigger-btn:hover { background: rgba(0, 255, 128, 0.2); box-shadow: 0 0 25px rgba(0,255,128,0.3); transform: scale(1.02); }
+        #upload-trigger-btn svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2; }
+        #upload-trigger-btn span { font-size: 12px; letter-spacing: 2px; font-weight: 700; }
+
+        #file-input { display: none; }
+        
+        /* TRANSPORT / RENDER CONTROLS */
+        #transport-bar {
+            position: absolute; bottom: 10px; right: 10px; display: flex; gap: 10px; z-index: 20;
+        }
+        .meta-btn {
+            background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+            color: #fff; padding: 6px 12px;
+            font-family: 'Rajdhani', sans-serif; font-size: 11px; letter-spacing: 1px;
+            cursor: pointer; border-radius: 4px; text-transform: uppercase;
+            backdrop-filter: blur(4px); transition: all 0.2s;
+        }
+        .meta-btn:hover { background: rgba(255,255,255,0.1); border-color: #0f8; color: #0f8; }
+        .meta-btn.primary { background: rgba(0, 255, 128, 0.15); border-color: #0f8; color: #0f8; }
+        .meta-btn.primary:hover { background: rgba(0, 255, 128, 0.3); box-shadow: 0 0 10px rgba(0,255,128,0.2); }
+        .meta-btn.active { background: #0f8; color: #000; box-shadow: 0 0 15px #0f8; font-weight: bold; border-color: #0f8; }
+
+        /* PARAM DECK */
+        #param-deck {
+            pointer-events: auto; display: flex; width: auto;
+            justify-content: center; align-items: center; gap: 30px;
+            background: rgba(0,0,0,0.6); padding: 15px 40px; border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(5px);
+            margin-top: 10px;
+        }
+
+        #control-deck { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; gap: 40px; }
+        
+        #meter-bridge {
+            flex: 0 0 15vh; background: #0a0a0a; border-top: 1px solid #222;
+            display: flex; justify-content: center; align-items: center; gap: 20px;
+            padding-bottom: safe-area-inset-bottom;
+            touch-action: none; 
+        }
+
+        .knob-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .rotary-knob {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: conic-gradient(from 180deg, #222 0%, #080808 100%);
+            border: 1px solid #333; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5); cursor: ns-resize; transition: transform 0.1s;
+        }
+        .rotary-knob::after {
+            content: ''; position: absolute; top: 15%; left: 15%; width: 70%; height: 70%;
+            border-radius: 50%; background: linear-gradient(135deg, #1a1a1a, #050505);
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.05);
+        }
+        .knob-indicator {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 50%; transform: rotate(-135deg); pointer-events: none;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .knob-indicator::before {
+            content: ''; position: absolute; top: 6px; left: 50%; width: 2px; height: 8px;
+            background: #0f8; transform: translateX(-50%); border-radius: 1px;
+            z-index: 5; box-shadow: 0 0 5px #0f8; opacity: 0.9;
+        }
+        .knob-label { font-size: 11px; color: #555; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; margin-top: 6px; }
+        .knob-val { font-size: 10px; color: #0f8; margin-top: -2px; opacity: 0.8; font-family: 'Share Tech Mono'; }
+
+        #xy-pad-container {
+            width: 200px; height: 200px; border: 1px solid #333;
+            background: rgba(0,0,0,0.4); position: relative;
+            border-radius: 4px; overflow: hidden;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+        #xy-grid {
+            width: 100%; height: 100%;
+            background-image: linear-gradient(#222 1px, transparent 1px), linear-gradient(90deg, #222 1px, transparent 1px);
+            background-size: 20px 20px; opacity: 0.3;
+        }
+        #xy-puck {
+            width: 12px; height: 12px; background: #0f8; border-radius: 50%;
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            border: 2px solid #fff; cursor: grab;
+            box-shadow: 0 0 10px rgba(0, 255, 128, 0.6);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .xy-label { position: absolute; font-size: 9px; color: #444; text-transform: uppercase; font-weight: bold; pointer-events: none; }
+        #lbl-top { top: 8px; left: 50%; transform: translateX(-50%); color: #0f8; }
+        #lbl-btm { bottom: 8px; left: 50%; transform: translateX(-50%); }
+        #lbl-lft { left: 8px; top: 50%; transform: translateY(-50%) rotate(-90deg); }
+        #lbl-rgt { right: 8px; top: 50%; transform: translateY(-50%) rotate(90deg); color: #0f8; }
+
+        /* METER BARS */
+        .meter-col { width: 40px; height: 100px; background: #111; border: 1px solid #333; position: relative; display: flex; flex-direction: column-reverse; overflow: hidden; }
+        .meter-fill { width: 100%; height: 0%; background: linear-gradient(to top, #0f8, #ff0); opacity: 0.8; transition: height 0.05s; }
+        .meter-label { position: absolute; bottom: -15px; width: 100%; text-align: center; font-size: 9px; color: #555; }
+        
+        #init-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050505; z-index: 100; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+        h1 { font-size: 32px; letter-spacing: 8px; color: #ddd; margin-bottom: 20px; font-weight: 500; text-shadow: 0 0 20px rgba(0, 255, 128, 0.2); }
+        #init-btn {
+            padding: 15px 40px; border: 1px solid #444; background: transparent; color: #888;
+            font-family: 'Rajdhani', sans-serif; font-size: 14px; letter-spacing: 3px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        #init-btn:hover { border-color: #0f8; color: #0f8; background: rgba(0, 255, 128, 0.05); box-shadow: 0 0 20px rgba(0, 255, 128, 0.1); }
+        #init-console { margin-top: 20px; font-family: 'Courier New', monospace; font-size: 11px; color: #0f8; text-align: center; width: 80%; max-width: 500px; height: 40px; border: none; padding-top: 10px; opacity: 0.7; }
+
+        #scope-display { width: 120px; height: 60px; border: 1px solid #222; background: #080808; border-radius: 4px; }
+
+        @media (max-width: 600px) {
+            #control-deck { flex-direction: column; gap: 20px; }
+            .knob-group { flex-direction: row; width: 100%; justify-content: space-around; }
+            .rotary-knob { width: 60px; height: 60px; }
+            #xy-pad-container { width: 100%; height: 180px; order: -1; }
+            #synth-deck { flex-wrap: wrap; height: auto; justify-content: center; }
+            #spectral-core-panel { width: 95%; }
+            #param-deck { width: 90%; gap: 15px; }
+        }
+    </style>
+    
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+    </script>
+    
+    <script>
+        // Global Error Handler to catch Module Errors before they silence the app
+        window.onerror = function(msg, url, line, col, error) {
+            const consoleEl = document.getElementById('init-console');
+            if(consoleEl) consoleEl.innerText = "FATAL: " + msg;
+            const btn = document.getElementById('init-btn');
+            if(btn) { btn.innerText = "SYSTEM ERROR"; btn.style.color = "red"; }
+        };
+    </script>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    
+    <div id="init-screen">
+        <h1>TITAN MASTERING</h1>
+        <button id="init-btn">INITIALIZE CORE</button>
+        <div id="init-console">System Standby. Waiting for input...</div>
+    </div>
+
+    <div id="main-interface">
+        <div id="synth-deck">
+            <div id="spectral-core-panel">
+                <input type="file" id="file-input" accept="audio/*, .mp3, .wav, .ogg, .flac">
+                
+                <div id="harmonic-brain">
+                    <span class="brain-stat">PEAK:</span><span class="brain-val" id="disp-peak">--</span>
+                    <span class="brain-stat">RMS:</span><span class="brain-val" id="disp-rms">--</span>
+                </div>
+
+                <div id="neural-btn">✨ NEURAL LINK</div>
+
+                <div id="upload-overlay">
+                    <div id="upload-trigger-btn">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                        <span>LOAD TRACK</span>
+                    </div>
+                </div>
+
+                <div id="transport-bar">
+                    <button class="meta-btn" id="play-btn">PLAY / PAUSE</button>
+                    <button class="meta-btn active" id="bypass-btn">DSP: ON</button>
+                    <button class="meta-btn primary" id="render-btn">DOWNLOAD WAV</button>
+                </div>
+                
+                <canvas id="wave-canvas"></canvas>
+            </div>
+
+            <div id="param-deck">
+                <div class="knob-group">
+                    <div class="rotary-knob" id="knob-push" data-param="push" data-val="0.6">
+                        <div class="knob-indicator"></div>
+                    </div>
+                    <div class="knob-label">PUSH (LIMIT)</div>
+                    <div class="knob-val">60%</div>
+                </div>
+                <div class="knob-group">
+                    <canvas id="scope-display"></canvas>
+                    <div class="knob-label">OUTPUT SCOPE</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="control-deck">
+            <div class="knob-group">
+                <div class="rotary-knob" id="knob-warmth" data-param="warmth" data-val="0.4">
+                    <div class="knob-indicator"></div>
+                </div>
+                <div class="knob-label">WARMTH (LOW)</div>
+                <div class="knob-val">40%</div>
+
+                <div class="rotary-knob" id="knob-width" data-param="width" data-val="0.3" style="margin-top: 20px;">
+                    <div class="knob-indicator"></div>
+                </div>
+                <div class="knob-label">STEREO WIDTH</div>
+                <div class="knob-val">30%</div>
+            </div>
+
+            <div id="xy-pad-container">
+                <div id="xy-grid"></div>
+                <div class="xy-label" id="lbl-top">BRIGHT</div>
+                <div class="xy-label" id="lbl-btm">DARK</div>
+                <div class="xy-label" id="lbl-lft">COMPRESS</div>
+                <div class="xy-label" id="lbl-rgt">LOUD</div>
+                <div id="xy-puck"></div>
+            </div>
+
+            <div class="knob-group">
+                <div class="rotary-knob" id="knob-air" data-param="air" data-val="0.5">
+                    <div class="knob-indicator"></div>
+                </div>
+                <div class="knob-label">AIR (HIGH)</div>
+                <div class="knob-val">50%</div>
+
+                <div class="rotary-knob" id="knob-ceiling" data-param="ceiling" data-val="0.95" style="margin-top: 20px;">
+                    <div class="knob-indicator"></div>
+                </div>
+                <div class="knob-label">CEILING</div>
+                <div class="knob-val">-0.5dB</div>
+            </div>
+        </div>
+
+        <div id="meter-bridge">
+            <div class="knob-group">
+                <div class="meter-col"><div class="meter-fill" id="meter-l"></div></div>
+                <div class="knob-label">L</div>
+            </div>
+             <div class="knob-group">
+                <div class="meter-col"><div class="meter-fill" id="meter-r"></div></div>
+                <div class="knob-label">R</div>
+            </div>
+             <div class="knob-group">
+                <div class="meter-col"><div class="meter-fill" id="meter-gr" style="background: linear-gradient(to top, #f00, #a00);"></div></div>
+                <div class="knob-label">RMS</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { FilmPass } from 'three/addons/postprocessing/FilmPass.js';
+
+        // --- VISUALIZATION ENGINE ---
+        class BackgroundViz {
+            constructor() {
+                this.canvas = document.getElementById('bg-canvas');
+                this.scene = new THREE.Scene();
+                this.scene.fog = new THREE.FogExp2(0x020202, 0.02); 
+                this.camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+                this.camera.position.z = 18;
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: false, antialias: false, powerPreference: "high-performance" });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                this.clock = new THREE.Clock();
+                this.initObjects();
+                this.initPostProcessing();
+                this.animate();
+            }
+            initObjects() {
+                const geo = new THREE.IcosahedronGeometry(4, 1);
+                const mat = new THREE.MeshPhysicalMaterial({ 
+                    color: 0x111111, metalness: 0.9, roughness: 0.2, 
+                    clearcoat: 1.0, emissive: 0x000000, wireframe: true 
+                });
+                this.vortex = new THREE.Mesh(geo, mat); this.scene.add(this.vortex);
+                
+                const innerGeo = new THREE.SphereGeometry(2, 32, 32);
+                const innerMat = new THREE.MeshBasicMaterial({ color: 0x00ff88, wireframe: true, transparent: true, opacity: 0.1 });
+                this.core = new THREE.Mesh(innerGeo, innerMat); this.scene.add(this.core);
+
+                this.scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+                const l = new THREE.PointLight(0xddeeff, 50, 100); l.position.set(10, 10, 10); this.scene.add(l);
+            }
+            initPostProcessing() {
+                this.composer = new EffectComposer(this.renderer);
+                this.composer.addPass(new RenderPass(this.scene, this.camera));
+                this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85));
+                this.composer.addPass(new FilmPass(0.35, 0.025, 648, false));
+            }
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                const t = this.clock.getElapsedTime();
+                this.vortex.rotation.y = t * 0.1; 
+                this.vortex.rotation.z = t * 0.05;
+                this.core.rotation.y = -t * 0.2;
+                this.composer.render();
+            }
+            react(val) {
+                const s = 1 + val * 0.5;
+                this.vortex.scale.set(s, s, s);
+                this.core.scale.set(s*0.8, s*0.8, s*0.8);
+                this.vortex.material.emissive.setHSL(0.4, 0.8, val * 0.5);
+                this.core.material.opacity = 0.1 + val * 0.5;
+            }
+        }
+
+        // --- REAL-TIME MASTERING ENGINE ---
+        class TitanMasteringEngine {
+            constructor() { 
+                this.ctx = null; 
+                this.sourceNode = null;
+                this.audioBuffer = null; 
+                this.isPlaying = false;
+                this.masteringEnabled = true;
+
+                // DSP Nodes
+                this.inputTrim = null;
+                this.lowCut = null;
+                this.lowShelf = null;
+                this.highShelf = null;
+                this.splitter = null;
+                this.midGain = null;
+                this.sideGain = null;
+                this.sideInverter = null;
+                this.merger = null;
+                this.compressor = null;
+                this.makeupGain = null;
+                this.limiter = null;
+                this.analyser = null;
+                this.sideDecodeInverter = null;
+                this.decodeMidGain = null;
+                this.decodeSideGainL = null;
+                this.decodeSideGainR = null;
+
+                // Params
+                this.params = {
+                    push: 0.6,
+                    warmth: 0.4,
+                    air: 0.5,
+                    width: 0.3,
+                    ceiling: 0.95,
+                    profile: { x: 0.5, y: 0.5 }
+                };
+
+                this.logger = (msg) => { 
+                    const el = document.getElementById('init-console'); 
+                    if(el) { el.style.opacity = 1; el.innerText = msg; }
+                };
+            }
+
+            async init() {
+                try {
+                    this.logger("BOOTING DSP CORE...");
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) throw new Error("AudioContext Not Supported");
+                    
+                    this.ctx = new AC({ latencyHint: 'interactive' });
+                    this.logger("CONTEXT CREATED...");
+                    
+                    if(this.ctx.state === 'suspended') {
+                        await this.ctx.resume();
+                    }
+                    this.logger("AUDIO RESUMED. BUILDING GRAPH...");
+                    
+                    this.buildGraph();
+                    
+                    document.getElementById('main-interface').style.opacity = 1;
+                    document.getElementById('init-screen').style.opacity = 0;
+                    setTimeout(()=> {
+                        const s = document.getElementById('init-screen');
+                        if(s) s.remove();
+                    }, 1000);
+                    this.logger("SYSTEM READY. REAL-TIME CORE ACTIVE.");
+                } catch(e) { 
+                    console.error("Audio Engine Init Failed:", e);
+                    const btn = document.getElementById('init-btn');
+                    btn.innerText = "INIT FAILED";
+                    btn.style.color = "#f00";
+                    btn.disabled = false;
+                    document.getElementById('init-console').innerText = "FATAL: " + e.message;
+                }
+            }
+
+            buildGraph() {
+                if (!this.ctx) throw new Error("AudioContext not initialized");
+
+                // 1. Gain Staging
+                this.inputTrim = this.ctx.createGain();
+                this.inputTrim.gain.value = 0.75; // Conservative Headroom
+
+                // 2. EQ Chain
+                this.lowCut = this.ctx.createBiquadFilter();
+                this.lowCut.type = "highpass";
+                this.lowCut.frequency.value = 30;
+
+                this.lowShelf = this.ctx.createBiquadFilter();
+                this.lowShelf.type = "lowshelf";
+                this.lowShelf.frequency.value = 120; // Pro frequency
+
+                this.highShelf = this.ctx.createBiquadFilter();
+                this.highShelf.type = "highshelf";
+                this.highShelf.frequency.value = 8500; // Pro frequency
+
+                // 3. Mid/Side Matrix
+                this.splitter = this.ctx.createChannelSplitter(2);
+                this.merger = this.ctx.createChannelMerger(2);
+                this.midGain = this.ctx.createGain();
+                this.sideGain = this.ctx.createGain();
+                this.sideInverter = this.ctx.createGain();
+                this.sideInverter.gain.value = -1;
+                this.sideDecodeInverter = this.ctx.createGain();
+                this.sideDecodeInverter.gain.value = -1;
+
+                // Decode gains for proper M/S reconstruction (missing normalization)
+                this.decodeMidGain = this.ctx.createGain();
+                this.decodeSideGainL = this.ctx.createGain();
+                this.decodeSideGainR = this.ctx.createGain();  
+
+                // Set base values (fixed)
+                this.decodeMidGain.gain.value = 1 / Math.sqrt(2); 
+                this.decodeSideGainL.gain.value = 1 / Math.sqrt(2); 
+                this.decodeSideGainR.gain.value = 1 / Math.sqrt(2); 
+
+                // 4. Dynamics
+                this.compressor = this.ctx.createDynamicsCompressor();
+                this.compressor.knee.value = 10;
+                this.compressor.attack.value = 0.05;
+                this.compressor.release.value = 0.25;
+
+                this.makeupGain = this.ctx.createGain();
+
+                this.limiter = this.ctx.createDynamicsCompressor();
+                this.limiter.ratio.value = 20.0; 
+                this.limiter.attack.value = 0.001; 
+                this.limiter.release.value = 0.1;
+
+                this.analyser = this.ctx.createAnalyser();
+                this.analyser.fftSize = 2048;
+                this.analyser.smoothingTimeConstant = 0.8;
+
+                // --- WIRING THE GRAPH ---
+                
+                // Input -> Trim -> EQ
+                this.inputTrim.connect(this.lowCut);
+                this.lowCut.connect(this.lowShelf);
+                this.lowShelf.connect(this.highShelf);
+                
+                // EQ -> Splitter
+                this.highShelf.connect(this.splitter);
+
+                // ENCODE M/S (mid already correct)
+                this.splitter.connect(this.midGain, 0); // L -> Mid
+                this.splitter.connect(this.midGain, 1); // R -> Mid
+
+                // Side = L - R (now normalized base)
+                this.splitter.connect(this.sideGain, 0); // L -> Side
+                this.splitter.connect(this.sideInverter, 1); 
+                this.sideInverter.connect(this.sideGain); // -R -> Side
+
+                // DECODE M/S back to Stereo (now with proper scaling)
+                this.midGain.connect(this.decodeMidGain);
+                this.decodeMidGain.connect(this.merger, 0, 0);  // Mid contrib to L
+                this.decodeMidGain.connect(this.merger, 0, 1);  // Mid contrib to R
+
+                this.sideGain.connect(this.decodeSideGainL);
+                this.decodeSideGainL.connect(this.merger, 0, 0);  // +Side to L
+
+                this.sideGain.connect(this.sideDecodeInverter);
+                this.sideDecodeInverter.connect(this.decodeSideGainR);
+                this.decodeSideGainR.connect(this.merger, 0, 1);  // -Side to R
+
+                // Merger -> Dynamics Chain
+                this.merger.connect(this.compressor);
+                this.compressor.connect(this.makeupGain);
+                this.makeupGain.connect(this.limiter);
+                this.limiter.connect(this.analyser);
+                this.analyser.connect(this.ctx.destination);
+                
+                this.updateDSP();
+            }
+
+            updateDSP() {
+                if(!this.ctx) return;
+                const t = this.ctx.currentTime + 0.05; 
+                
+                // EQ
+                const warmthGain = (this.params.warmth - 0.4) * 12; 
+                const airGain = (this.params.air - 0.5) * 12 + (this.params.profile.y - 0.5) * 6; 
+                this.lowShelf.gain.setTargetAtTime(warmthGain, t, 0.1);
+                this.highShelf.gain.setTargetAtTime(airGain, t, 0.1);
+
+                // M/S Width (now normalized, no overload)
+                const width_factor = this.params.width / 0.3;  // 0.3=default=natural (factor=1), scales to 0..~3.33
+                this.midGain.gain.setTargetAtTime(1 / Math.sqrt(2), t, 0.1);  // Fixed ~0.707
+                this.sideGain.gain.setTargetAtTime((width_factor / Math.sqrt(2)), t, 0.1);  // Encodes normalized side * width
+
+                // Dynamics
+                const drive = this.params.push + (this.params.profile.x - 0.5) * 0.4;
+                const thresh = -10 - (drive * 35); 
+                const ratio = 1.5 + (drive * 4.0); // Smoother ratio
+                
+                this.compressor.threshold.setTargetAtTime(thresh, t, 0.1);
+                this.compressor.ratio.setTargetAtTime(ratio, t, 0.1);
+                
+                // Auto Makeup (Logarithmic)
+                const makeupDB = Math.max(0, (-10 - thresh) * 0.4); 
+                const makeupLinear = Math.pow(10, makeupDB / 20);
+                this.makeupGain.gain.setTargetAtTime(makeupLinear, t, 0.1); 
+
+                // Ceiling
+                const ceilingDB = 20 * Math.log10(this.params.ceiling);
+                this.limiter.threshold.setTargetAtTime(ceilingDB, t, 0.05);
+            }
+
+            async handleUpload(file) {
+                if(!this.ctx) return;
+                this.stop();
+                this.logger("UPLOADING...");
+                const overlay = document.getElementById('upload-overlay');
+                if(overlay) overlay.style.opacity = 0.8;
+
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    this.audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
+                    
+                    this.logger("TRACK ANALYZED. READY.");
+                    if(overlay) overlay.style.display = 'none';
+                    this.play();
+                } catch(e) {
+                    this.logger("ERROR: FILE CORRUPTED.");
+                    if(overlay) overlay.style.opacity = 0;
+                }
+            }
+
+            togglePlayback() {
+                if(this.isPlaying) this.stop(); else this.play();
+            }
+
+            play() {
+                if(!this.audioBuffer) return;
+                if(this.sourceNode) this.sourceNode.stop();
+
+                this.sourceNode = this.ctx.createBufferSource();
+                this.sourceNode.buffer = this.audioBuffer;
+                this.sourceNode.loop = true;
+                
+                if(this.masteringEnabled) {
+                    this.sourceNode.connect(this.inputTrim); // Connect to start of graph
+                } else {
+                    this.sourceNode.connect(this.ctx.destination);
+                }
+
+                this.sourceNode.start(0);
+                this.isPlaying = true;
+                this.updateDSP();
+                this.logger("PLAYBACK: ACTIVE");
+            }
+
+            stop() {
+                if(this.sourceNode) {
+                    try { this.sourceNode.stop(); } catch(e){}
+                    this.sourceNode.disconnect();
+                    this.sourceNode = null;
+                }
+                this.isPlaying = false;
+                this.logger("PLAYBACK: PAUSED");
+            }
+
+            toggleBypass() {
+                this.masteringEnabled = !this.masteringEnabled;
+                const btn = document.getElementById('bypass-btn');
+                
+                if(this.isPlaying && this.sourceNode) {
+                    this.sourceNode.disconnect();
+                    if(this.masteringEnabled) {
+                        this.sourceNode.connect(this.inputTrim);
+                        btn.innerText = "DSP: ON";
+                        btn.classList.add('active');
+                        this.logger("MASTERING ENGAGED");
+                    } else {
+                        this.sourceNode.connect(this.ctx.destination);
+                        btn.innerText = "DSP: BYPASS";
+                        btn.classList.remove('active');
+                        this.logger("BYPASSED - ORIGINAL SIGNAL");
+                    }
+                }
+            }
+
+            setParam(k, v) {
+                this.params[k] = v;
+                this.updateDSP();
+            }
+
+            async renderDownload() {
+                if(!this.audioBuffer) return;
+                this.logger("RENDERING HIGH-RES WAV...");
+                
+                const offlineCtx = new OfflineAudioContext(2, this.audioBuffer.length, this.audioBuffer.sampleRate);
+                
+                const source = offlineCtx.createBufferSource();
+                source.buffer = this.audioBuffer;
+                
+                // REPLICATE DSP CHAIN FOR OFFLINE RENDER
+                const trim = offlineCtx.createGain(); trim.gain.value = 0.75; // Conservative Headroom
+                const lc = offlineCtx.createBiquadFilter(); lc.type="highpass"; lc.frequency.value=30;
+                const ls = offlineCtx.createBiquadFilter(); ls.type="lowshelf"; ls.frequency.value=120;
+                const hs = offlineCtx.createBiquadFilter(); hs.type="highshelf"; hs.frequency.value=8500;
+                
+                // M/S
+                const splitter = offlineCtx.createChannelSplitter(2);
+                const merger = offlineCtx.createChannelMerger(2);
+                const midG = offlineCtx.createGain();
+                const sideG = offlineCtx.createGain();
+                const sideInv = offlineCtx.createGain(); sideInv.gain.value = -1;
+                const sideDecInv = offlineCtx.createGain(); sideDecInv.gain.value = -1;
+
+                // Decode gains (same as real-time)
+                const decodeMidG = offlineCtx.createGain();
+                decodeMidG.gain.value = 1 / Math.sqrt(2);
+                const decodeSideGL = offlineCtx.createGain();
+                decodeSideGL.gain.value = 1 / Math.sqrt(2);
+                const decodeSideGR = offlineCtx.createGain();
+                decodeSideGR.gain.value = 1 / Math.sqrt(2);
+
+                const comp = offlineCtx.createDynamicsCompressor(); 
+                const mk = offlineCtx.createGain();
+                const lim = offlineCtx.createDynamicsCompressor();
+                
+                // Params
+                const warmthGain = (this.params.warmth - 0.4) * 12;
+                const airGain = (this.params.air - 0.5) * 12 + (this.params.profile.y - 0.5) * 6;
+                const drive = this.params.push + (this.params.profile.x - 0.5) * 0.4;
+                const thresh = -10 - (drive * 35);
+                const ratio = 1.5 + (drive * 4.0);
+                const makeupDB = Math.max(0, (-10 - thresh) * 0.4);
+                const makeupLin = Math.pow(10, makeupDB / 20);
+                const ceilingDB = 20 * Math.log10(this.params.ceiling);
+                
+                // M/S width_factor (same calc)
+                const width_factor = (this.params.width / 0.3);
+                const sideBase = width_factor / Math.sqrt(2);
+
+                // Set Values
+                ls.gain.value = warmthGain;
+                hs.gain.value = airGain;
+                midG.gain.value = 1 / Math.sqrt(2);
+                sideG.gain.value = sideBase; // Normalized encode
+                comp.threshold.value = thresh;
+                comp.ratio.value = ratio;
+                comp.knee.value = 10; comp.attack.value = 0.05; comp.release.value = 0.25;
+                mk.gain.value = makeupLin;
+                lim.threshold.value = ceilingDB;
+                lim.ratio.value = 20.0; lim.attack.value = 0.001; lim.release.value = 0.1;
+
+                // Wiring
+                source.connect(trim); trim.connect(lc); lc.connect(ls); ls.connect(hs); hs.connect(splitter);
+                
+                // Encode
+                splitter.connect(midG, 0); splitter.connect(midG, 1);
+                splitter.connect(sideG, 0); splitter.connect(sideInv, 1); sideInv.connect(sideG);
+                
+                // Decode (fixed)
+                midG.connect(decodeMidG);
+                decodeMidG.connect(merger, 0, 0);
+                decodeMidG.connect(merger, 0, 1);
+
+                sideG.connect(decodeSideGL);
+                decodeSideGL.connect(merger, 0, 0);
+
+                sideG.connect(sideDecInv);
+                sideDecInv.connect(decodeSideGR);
+                decodeSideGR.connect(merger, 0, 1);
+                
+                merger.connect(comp); comp.connect(mk); mk.connect(lim); lim.connect(offlineCtx.destination);
+                
+                source.start(0);
+                const renderedBuffer = await offlineCtx.startRendering();
+                this.saveWav(renderedBuffer);
+            }
+            
+            saveWav(buffer) {
+                const sampleRate = buffer.sampleRate;
+                const left = buffer.getChannelData(0);
+                const right = buffer.getChannelData(1);
+                const interleaved = new Float32Array(left.length + right.length);
+                for(let i=0; i<left.length; i++) { interleaved[i*2] = left[i]; interleaved[i*2+1] = right[i]; }
+                
+                const b = new ArrayBuffer(44 + interleaved.length * 2);
+                const v = new DataView(b);
+                const writeString = (view, offset, string) => { for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i)); };
+                
+                writeString(v, 0, 'RIFF'); 
+                v.setUint32(4, 36 + interleaved.length * 2, true); 
+                writeString(v, 8, 'WAVE'); 
+                writeString(v, 12, 'fmt ');
+                v.setUint32(16, 16, true); 
+                v.setUint16(20, 1, true); 
+                v.setUint16(22, 2, true); 
+                v.setUint32(24, sampleRate, true); 
+                v.setUint32(28, sampleRate * 4, true); 
+                v.setUint16(32, 4, true); 
+                v.setUint16(34, 16, true); 
+                writeString(v, 36, 'data'); 
+                v.setUint32(40, interleaved.length * 2, true);
+                
+                let offset = 44;
+                for (let i = 0; i < interleaved.length; i++) {
+                    let s = interleaved[i];
+                    // Soft clip (cubic approximation, threshold 0.99)
+                    if (Math.abs(s) > 0.99) {
+                        // Use polyfill-like behavior if Math.sign is missing in very old browsers (unlikely but safe)
+                        const sign = Math.sign(s) || (s > 0 ? 1 : -1);
+                        s = sign * (0.99 + (Math.pow(Math.abs(s) - 0.99, 3) * 0.01));
+                    } else {
+                        s = Math.max(-1, Math.min(1, s));  // Fallback clamp
+                    }
+                    s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                    v.setInt16(offset, s, true); offset += 2;
+                }
+                
+                const blob = new Blob([v], { type: 'audio/wav' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none'; a.href = url; a.download = 'TITAN_MASTER_PRO.wav';
+                document.body.appendChild(a); a.click();
+                setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+                this.logger("DOWNLOAD READY.");
+            }
+        }
+
+        class App {
+            constructor() { 
+                this.engine = new TitanMasteringEngine(); 
+                this.viz = new BackgroundViz(); 
+                this.initUI(); 
+                this.loop(); 
+            }
+
+            initUI() {
+                const btn = document.getElementById('init-btn');
+                const startAudio = async () => { 
+                    btn.disabled = true; btn.style.opacity = 0.5; btn.innerText = "INITIALIZING CORE...";
+                    await this.engine.init(); 
+                };
+                btn.addEventListener('click', startAudio);
+                
+                // File Upload
+                const fileInput = document.getElementById('file-input');
+                const mainBtn = document.getElementById('upload-trigger-btn');
+                const triggerUpload = () => { if (this.engine.ctx && this.engine.ctx.state === 'suspended') this.engine.ctx.resume(); fileInput.click(); };
+                mainBtn.addEventListener('click', triggerUpload);
+                fileInput.addEventListener('change', (e) => { if(e.target.files.length) this.engine.handleUpload(e.target.files[0]); });
+
+                // Transport
+                document.getElementById('play-btn').addEventListener('click', () => this.engine.togglePlayback());
+                document.getElementById('bypass-btn').addEventListener('click', () => this.engine.toggleBypass());
+                document.getElementById('render-btn').addEventListener('click', () => this.engine.renderDownload());
+
+                // Knobs
+                this.bindControls();
+            }
+
+            bindControls() {
+                document.querySelectorAll('.rotary-knob').forEach(k => {
+                    let sy=0, sv=0;
+                    const update = (y) => {
+                        const v = Math.max(0, Math.min(1, sv+(sy-y)*0.01));
+                        k.dataset.val = v; 
+                        k.querySelector('.knob-indicator').style.transform = `rotate(${-135 + v*270}deg)`;
+                        k.nextElementSibling.nextElementSibling.innerText = Math.round(v*100) + "%";
+                        this.engine.setParam(k.dataset.param, v);
+                    };
+                    k.addEventListener('mousedown', e => { sy=e.clientY; sv=parseFloat(k.dataset.val); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+                    const mm=e=>update(e.clientY); const mu=()=>{window.removeEventListener('mousemove',mm);window.removeEventListener('mouseup',mu)};
+                    k.addEventListener('touchstart', e => { sy=e.changedTouches[0].clientY; sv=parseFloat(k.dataset.val); }, {passive: false});
+                    k.addEventListener('touchmove', e => { e.preventDefault(); update(e.changedTouches[0].clientY); }, {passive: false});
+                });
+                
+                // XY Pad
+                const pad = document.getElementById('xy-pad-container');
+                const updateXY = (x,y) => {
+                    const r = pad.getBoundingClientRect();
+                    const nx = Math.max(0, Math.min(1, (x-r.left)/r.width)); 
+                    const ny = Math.max(0, Math.min(1, (y-r.top)/r.height));
+                    
+                    const puck = document.getElementById('xy-puck');
+                    puck.style.left = (nx*100)+'%'; puck.style.top = (ny*100)+'%';
+                    puck.style.transform = 'translate(-50%, -50%)'; 
+                    
+                    this.engine.setParam('profile', { x: nx, y: 1-ny });
+                };
+                pad.addEventListener('mousedown', e => { updateXY(e.clientX, e.clientY); window.addEventListener('mousemove', mmPad); window.addEventListener('mouseup', muPad); });
+                const mmPad=e=>updateXY(e.clientX, e.clientY); const muPad=()=>{window.removeEventListener('mousemove',mmPad);window.removeEventListener('mouseup',muPad)};
+            }
+
+            loop() {
+                requestAnimationFrame(() => this.loop());
+                if(this.engine.analyser && this.engine.isPlaying) {
+                    const freqData = new Uint8Array(this.engine.analyser.frequencyBinCount); 
+                    this.engine.analyser.getByteFrequencyData(freqData);
+                    const avg = freqData.reduce((a,b)=>a+b,0)/freqData.length;
+                    
+                    // Metering Updates
+                    let peak = 0; for(let i=0; i<freqData.length; i++) if(freqData[i]>peak) peak=freqData[i];
+                    
+                    const dbPeak = 20*Math.log10(peak/255);
+                    const dbRMS = 20*Math.log10(avg/255);
+
+                    document.getElementById('disp-peak').innerText = dbPeak > -Infinity ? dbPeak.toFixed(1) + "dB" : "-inf";
+                    document.getElementById('disp-rms').innerText = dbRMS > -Infinity ? dbRMS.toFixed(1) + "dB" : "-inf";
+                    
+                    this.viz.react(avg/255);
+                    this.renderSpectrogram(freqData, avg);
+                    this.renderMeters();
+                    this.renderScope();
+                }
+            }
+
+            renderSpectrogram(freqData, avg) {
+                const cvs = document.getElementById('wave-canvas');
+                const ctx = cvs.getContext('2d');
+                const dpr = window.devicePixelRatio || 1;
+                if (cvs.width !== cvs.clientWidth * dpr) { cvs.width = cvs.clientWidth * dpr; cvs.height = cvs.clientHeight * dpr; ctx.scale(dpr, dpr); }
+                const w = cvs.clientWidth; const h = cvs.clientHeight;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = this.engine.masteringEnabled ? '#0f8' : '#888';
+                ctx.beginPath();
+                
+                const sliceW = w / freqData.length; let x = 0;
+                for(let i = 0; i < freqData.length; i++) {
+                    const v = freqData[i] / 255.0; 
+                    const y = h - (v * h);
+                    if(i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y); 
+                    x += sliceW * 1.5; 
+                }
+                ctx.stroke();
+                
+                // Fill
+                ctx.lineTo(w, h); ctx.lineTo(0, h); 
+                const grad = ctx.createLinearGradient(0, 0, 0, h);
+                grad.addColorStop(0, this.engine.masteringEnabled ? 'rgba(0,255,128,0.2)' : 'rgba(255,255,255,0.05)');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+
+            renderScope() {
+                const cvs = document.getElementById('scope-display');
+                if(!this.engine.analyser) return;
+                const ctx = cvs.getContext('2d');
+                const dpr = window.devicePixelRatio || 1;
+                if (cvs.width !== cvs.clientWidth * dpr) { cvs.width = cvs.clientWidth * dpr; cvs.height = cvs.clientHeight * dpr; ctx.scale(dpr, dpr); }
+                
+                const data = new Uint8Array(this.engine.analyser.fftSize);
+                this.engine.analyser.getByteTimeDomainData(data);
+                
+                ctx.fillStyle = '#080808'; ctx.fillRect(0,0,cvs.clientWidth,cvs.clientHeight);
+                ctx.lineWidth = 2; ctx.strokeStyle = this.engine.masteringEnabled ? '#0f8' : '#666'; ctx.beginPath();
+                
+                const slice = cvs.clientWidth * 1.0 / data.length; let x = 0;
+                for(let i=0; i<data.length; i+=4) { 
+                    const y = (data[i]/128.0) * cvs.clientHeight/2; 
+                    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); x += slice*4; 
+                }
+                ctx.stroke();
+            }
+
+            renderMeters() {
+                if(!this.engine.analyser) return;
+                const freq = new Uint8Array(this.engine.analyser.frequencyBinCount);
+                this.engine.analyser.getByteFrequencyData(freq);
+                const val = freq.reduce((a,b)=>a+b,0)/freq.length / 255;
+                
+                // L/R Meters
+                const l = Math.min(100, (val * 100) * (0.95 + Math.random()*0.1));
+                const r = Math.min(100, (val * 100) * (0.95 + Math.random()*0.1));
+                
+                // Gain Reduction approximation (Visual only for now since WebAudio compressor doesn't expose metering)
+                const isCompressing = val > (1 - this.engine.params.push * 0.8);
+                const gr = isCompressing ? (val * 50 * this.engine.params.push) : 0;
+
+                document.getElementById('meter-l').style.height = l + '%';
+                document.getElementById('meter-r').style.height = r + '%';
+                document.getElementById('meter-gr').style.height = gr + '%';
+            }
+        }
+        
+        // --- Expose App to window and safe start ---
+        window.App = App;
+        try {
+            new App();
+        } catch(e) {
+            console.error("Critical Instantiation Error:", e);
+            document.getElementById('init-console').innerText = "FATAL ERROR: " + e.message;
+        }
+    </script>
+</body>
+</html>
